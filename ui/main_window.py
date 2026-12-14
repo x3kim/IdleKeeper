@@ -9,8 +9,8 @@ from core.localization import LocalizationManager
 from core.monitor import IdleMonitor
 from core.paths import resource_path
 from core.tray import SystemTrayIcon
-from ui import theme
-from ui.components.progress_ring import ProgressRing
+from ui import icons, theme
+from ui.components.hero_timer import HeroTimerCard
 from ui.warning_dialog import WarningDialog
 
 # So lange vor dem Limit erscheint der Warndialog.
@@ -18,6 +18,8 @@ WARNING_LEAD_SECONDS = 60
 
 # Unter diesem Idle-Wert gilt der Nutzer als gerade aktiv gewesen.
 ACTIVE_THRESHOLD_SECONDS = 1.0
+
+TIME_PRESETS = [("30 min", 30), ("1 h", 60), ("2 h", 120), ("4 h", 240)]
 
 
 def evaluate_trigger(idle_sec: float, limit_sec: int, action_fired: bool):
@@ -62,7 +64,7 @@ class MainWindow(ctk.CTk):
         self.update_ui_texts()
 
         # --- TRAY ICON ---
-        self.tray = SystemTrayIcon(self, "Auto Shutdown Manager", self.loc)
+        self.tray = SystemTrayIcon(self, "IdleKeeper", self.loc)
         self.tray.run()
 
         # --- EVENT HANDLING ---
@@ -78,10 +80,11 @@ class MainWindow(ctk.CTk):
         self.main_loop()
 
     def setup_window(self):
-        self.title("Auto Shutdown Manager v2")
-        self.geometry("560x820")
-        self.minsize(520, 760)
+        self.title("IdleKeeper v3.0")
+        self.geometry("630x815")
+        self.minsize(610, 790)
         ctk.set_default_color_theme("blue")
+        self.configure(fg_color=theme.WINDOW_BG)
 
         icon_path = resource_path("assets", "icon.ico")
         if os.path.exists(icon_path):
@@ -95,14 +98,14 @@ class MainWindow(ctk.CTk):
         self.grid_columnconfigure(0, weight=1)
 
         self._build_header()
-        self._build_ring()
+        self._build_hero()
         self._build_action_card()
         self._build_time_card()
         self._build_automation_card()
         self._build_footer()
 
-    def _card(self, title_key):
-        """Erzeugt eine Karte mit Überschrift. Gibt (frame, label) zurück."""
+    def _card(self, title_key: str, icon_name: str, icon_color):
+        """Erzeugt eine abgerundete Karte mit Icon-Überschrift."""
         card = ctk.CTkFrame(
             self,
             corner_radius=theme.CORNER_RADIUS,
@@ -110,81 +113,159 @@ class MainWindow(ctk.CTk):
             border_width=1,
             border_color=theme.CARD_BORDER,
         )
-        card.pack(pady=6, padx=20, fill="x")
+        card.pack(pady=4, padx=20, fill="x")
+
+        header_row = ctk.CTkFrame(card, fg_color="transparent")
+        header_row.pack(pady=(9, 5), padx=14, fill="x")
+
+        icon_img = icons.get_ctk_icon(icon_name, icon_color, size=15)
+        lbl_icon = ctk.CTkLabel(header_row, text="", image=icon_img)
+        lbl_icon.pack(side="left", padx=(0, 6))
 
         label = ctk.CTkLabel(
-            card,
+            header_row,
             text=title_key,
             font=theme.FONT_CARD_LABEL,
             text_color=theme.TEXT_MUTED,
             anchor="w",
         )
-        label.pack(pady=(12, 6), padx=16, fill="x")
+        label.pack(side="left", fill="x")
         return card, label
 
     def _build_header(self):
         header = ctk.CTkFrame(self, fg_color="transparent")
-        header.pack(pady=(16, 0), padx=20, fill="x")
+        header.pack(pady=(10, 4), padx=20, fill="x")
+
+        # Links: App-Logo + IdleKeeper + v2.0 Badge + Untertitel
+        brand_row = ctk.CTkFrame(header, fg_color="transparent")
+        brand_row.pack(side="left", fill="y")
+
+        logo_img = icons.get_app_logo(36)
+        if logo_img is not None:
+            logo_lbl = ctk.CTkLabel(brand_row, text="", image=logo_img)
+            logo_lbl.pack(side="left", padx=(0, 10))
+        else:
+            paw_img = icons.get_ctk_icon("paw", theme.ACCENT_PINK, size=24)
+            logo_lbl = ctk.CTkLabel(brand_row, text="", image=paw_img)
+            logo_lbl.pack(side="left", padx=(0, 10))
+
+        title_stack = ctk.CTkFrame(brand_row, fg_color="transparent")
+        title_stack.pack(side="left")
+
+        title_line = ctk.CTkFrame(title_stack, fg_color="transparent")
+        title_line.pack(anchor="w")
 
         self.lbl_head = ctk.CTkLabel(
-            header, text="TITLE", font=theme.FONT_TITLE, anchor="w"
+            title_line,
+            text="IdleKeeper",
+            font=theme.FONT_TITLE,
+            text_color=theme.TEXT_STRONG,
+            anchor="w",
         )
         self.lbl_head.pack(side="left")
 
+        version_pill = ctk.CTkLabel(
+            title_line,
+            text="v3.0",
+            font=theme.FONT_BADGE,
+            text_color=theme.ACCENT_PINK,
+            fg_color=theme.ACCENT_SOFT,
+            corner_radius=6,
+            padx=7,
+            pady=1,
+        )
+        version_pill.pack(side="left", padx=(8, 0), pady=(2, 0))
+
+        self.lbl_sub = ctk.CTkLabel(
+            title_stack,
+            text="SUBTITLE",
+            font=theme.FONT_SUB,
+            text_color=theme.TEXT_MUTED,
+            anchor="w",
+        )
+        self.lbl_sub.pack(anchor="w")
+
+        # Rechts: Dark-Mode Switch + Sprachauswahl
         controls = ctk.CTkFrame(header, fg_color="transparent")
-        controls.pack(side="right")
+        controls.pack(side="right", anchor="n", pady=(2, 0))
 
         self.combo_lang = ctk.CTkOptionMenu(
             controls,
             values=["Deutsch", "English"],
             command=self.change_language,
             width=104,
+            height=28,
+            corner_radius=8,
             font=theme.FONT_BODY,
-            fg_color=theme.ACCENT,
-            button_color=theme.ACCENT_HOVER,
+            fg_color=theme.PILL_BG,
+            text_color=theme.TEXT_STRONG,
+            button_color=theme.ACCENT,
             button_hover_color=theme.ACCENT_HOVER,
+            dropdown_fg_color=theme.CARD_BG,
+            dropdown_text_color=theme.TEXT_STRONG,
+            dropdown_hover_color=theme.SURFACE_HOVER,
         )
         self.combo_lang.set(
             "Deutsch" if self.config.get("language") == "de" else "English"
         )
         self.combo_lang.pack(side="right")
 
+        moon_img = icons.get_ctk_icon("moon", theme.ACCENT_PINK, size=14)
+        self.lbl_moon_icon = ctk.CTkLabel(controls, text="", image=moon_img)
+
         self.switch_dark = ctk.CTkSwitch(
             controls,
             text="Dark",
             command=self.toggle_appearance,
             font=theme.FONT_BODY,
+            text_color=theme.TEXT_MUTED,
             progress_color=theme.ACCENT,
+            button_color=theme.TEXT_STRONG,
+            button_hover_color=theme.ACCENT_PINK,
+            width=40,
         )
         if self.appearance_mode == "Dark":
             self.switch_dark.select()
         else:
             self.switch_dark.deselect()
-        self.switch_dark.pack(side="right", padx=(0, 14))
+        self.switch_dark.pack(side="right", padx=(4, 12))
+        self.lbl_moon_icon.pack(side="right", padx=(0, 2))
 
-        self.lbl_sub = ctk.CTkLabel(
-            self,
-            text="SUBTITLE",
-            font=theme.FONT_SUB,
-            text_color=theme.TEXT_MUTED,
-            anchor="w",
-        )
-        self.lbl_sub.pack(pady=(2, 0), padx=22, fill="x")
+    def _build_hero(self):
+        hero_wrap = ctk.CTkFrame(self, fg_color="transparent")
+        hero_wrap.pack(pady=(2, 2), padx=20)
 
-    def _build_ring(self):
-        wrapper = ctk.CTkFrame(self, fg_color="transparent")
-        wrapper.pack(pady=(14, 4))
-
-        self.ring = ProgressRing(wrapper)
+        self.ring = HeroTimerCard(hero_wrap, width=590, height=256)
         self.ring.pack()
 
-        self.lbl_status = ctk.CTkLabel(
-            self, text="Status", font=theme.FONT_BODY, text_color=theme.TEXT_MUTED
+        # Kompakte Status-Pille direkt unter dem Hero-Panel
+        self.status_pill = ctk.CTkFrame(
+            self,
+            corner_radius=13,
+            fg_color=theme.CARD_BG,
+            border_width=1,
+            border_color=theme.CARD_BORDER,
         )
-        self.lbl_status.pack(pady=(2, 8))
+        self.status_pill.pack(pady=(3, 3))
+
+        self.lbl_status_dot = ctk.CTkLabel(
+            self.status_pill,
+            text="●",
+            font=(theme.FONT_FAMILY, 11),
+            text_color=theme.TEXT_MUTED,
+        )
+        self.lbl_status_dot.pack(side="left", padx=(12, 5), pady=3)
+
+        self.lbl_status = ctk.CTkLabel(
+            self.status_pill,
+            text="Status",
+            font=theme.FONT_BODY_BOLD,
+            text_color=theme.TEXT_MUTED,
+        )
+        self.lbl_status.pack(side="left", padx=(0, 12), pady=3)
 
     def _build_action_card(self):
-        card, self.lbl_action = self._card("Action")
+        card, self.lbl_action = self._card("Action", "sparkles", theme.ACCENT_PINK)
 
         self.action_keys = ["shutdown", "restart", "sleep", "hibernate"]
         self.action_map = {
@@ -193,42 +274,62 @@ class MainWindow(ctk.CTk):
             "sleep": "ACTION_SLEEP",
             "hibernate": "ACTION_HIBERNATE",
         }
+        self.action_icon_names = {
+            "shutdown": "power",
+            "restart": "restart",
+            "sleep": "sleep",
+            "hibernate": "hibernate",
+        }
 
-        self.seg_action = ctk.CTkSegmentedButton(
-            card,
-            values=["..."],
-            command=self.change_action,
-            font=(theme.FONT_FAMILY, 11),
-            selected_color=theme.ACCENT,
-            selected_hover_color=theme.ACCENT_HOVER,
-        )
-        self.seg_action.pack(pady=(0, 14), padx=16, fill="x")
+        row = ctk.CTkFrame(card, fg_color="transparent")
+        row.pack(pady=(0, 10), padx=14, fill="x")
+
+        self.action_buttons: dict[str, ctk.CTkButton] = {}
+        for idx, key in enumerate(self.action_keys):
+            row.grid_columnconfigure(idx, weight=1, uniform="action")
+            btn = ctk.CTkButton(
+                row,
+                text="",
+                height=36,
+                corner_radius=theme.PILL_RADIUS,
+                font=theme.FONT_ACTION_BTN,
+                compound="left",
+                command=lambda k=key: self.select_action(k),
+            )
+            pad_left = 0 if idx == 0 else 3
+            pad_right = 0 if idx == len(self.action_keys) - 1 else 3
+            btn.grid(row=0, column=idx, padx=(pad_left, pad_right), sticky="ew")
+            self.action_buttons[key] = btn
+
+        self._refresh_action_buttons()
 
     def _build_time_card(self):
-        card, self.lbl_time = self._card("Limit")
+        card, self.lbl_time = self._card("Limit", "moon", theme.ACCENT)
 
         presets = ctk.CTkFrame(card, fg_color="transparent")
-        presets.pack(pady=(0, 10), padx=16, fill="x")
-        for i, (label, minutes) in enumerate(
-            [("30 min", 30), ("1 h", 60), ("2 h", 120), ("4 h", 240)]
-        ):
+        presets.pack(pady=(0, 8), padx=14, fill="x")
+
+        self.preset_buttons: list[tuple[int, ctk.CTkButton]] = []
+        for i, (label, minutes) in enumerate(TIME_PRESETS):
             presets.grid_columnconfigure(i, weight=1)
-            ctk.CTkButton(
+            btn = ctk.CTkButton(
                 presets,
                 text=label,
                 height=30,
                 corner_radius=8,
-                fg_color="transparent",
                 border_width=1,
-                border_color=theme.TEXT_MUTED,
-                text_color=theme.TEXT_STRONG,
-                hover_color=theme.ACCENT,
-                font=theme.FONT_BODY,
+                font=theme.FONT_BODY_BOLD,
                 command=lambda m=minutes: self.set_time(m),
-            ).grid(row=0, column=i, padx=4, sticky="ew")
+            )
+            pad_left = 0 if i == 0 else 4
+            pad_right = 0 if i == len(TIME_PRESETS) - 1 else 4
+            btn.grid(row=0, column=i, padx=(pad_left, pad_right), sticky="ew")
+            self.preset_buttons.append((minutes, btn))
+
+        self._refresh_preset_buttons()
 
         row = ctk.CTkFrame(card, fg_color="transparent")
-        row.pack(fill="x", padx=16, pady=(0, 14))
+        row.pack(fill="x", padx=14, pady=(0, 10))
 
         self.slider = ctk.CTkSlider(
             row,
@@ -236,26 +337,50 @@ class MainWindow(ctk.CTk):
             to=480,
             number_of_steps=479,
             command=self.on_slider,
+            fg_color=theme.SURFACE_SUBTLE,
             progress_color=theme.ACCENT,
-            button_color=theme.ACCENT,
-            button_hover_color=theme.ACCENT_HOVER,
+            button_color=theme.ACCENT_PINK,
+            button_hover_color=theme.ACCENT,
         )
         self.slider.set(self.target_minutes)
-        self.slider.pack(side="left", fill="x", expand=True, padx=(0, 10))
+        self.slider.pack(side="left", fill="x", expand=True, padx=(0, 12))
+
+        entry_wrap = ctk.CTkFrame(
+            row,
+            fg_color=theme.SURFACE_SUBTLE,
+            border_width=1,
+            border_color=theme.CARD_BORDER,
+            corner_radius=8,
+        )
+        entry_wrap.pack(side="right")
 
         self.entry_time = ctk.CTkEntry(
-            row, width=62, justify="center", font=theme.FONT_BODY
+            entry_wrap,
+            width=48,
+            height=28,
+            justify="center",
+            font=theme.FONT_BODY_BOLD,
+            fg_color="transparent",
+            border_width=0,
+            text_color=theme.TEXT_STRONG,
         )
         self.entry_time.insert(0, str(self.target_minutes))
-        self.entry_time.pack(side="right")
+        self.entry_time.pack(side="left", padx=(4, 0), pady=2)
         self.entry_time.bind("<Return>", self.on_entry_enter)
         self.entry_time.bind("<FocusOut>", self.on_entry_enter)
 
+        ctk.CTkLabel(
+            entry_wrap,
+            text="min",
+            font=theme.FONT_SUB,
+            text_color=theme.TEXT_MUTED,
+        ).pack(side="left", padx=(0, 8))
+
     def _build_automation_card(self):
-        card, self.lbl_automation = self._card("Automation")
+        card, self.lbl_automation = self._card("Automation", "gear", theme.TEXT_MUTED)
 
         grid = ctk.CTkFrame(card, fg_color="transparent")
-        grid.pack(fill="x", padx=16, pady=(0, 14))
+        grid.pack(fill="x", padx=14, pady=(0, 10))
         grid.grid_columnconfigure(0, weight=1)
         grid.grid_columnconfigure(1, weight=1)
 
@@ -265,12 +390,15 @@ class MainWindow(ctk.CTk):
                 text="",
                 command=command,
                 font=theme.FONT_BODY,
+                text_color=theme.TEXT_STRONG,
                 fg_color=theme.ACCENT,
                 hover_color=theme.ACCENT_HOVER,
+                border_color=theme.CARD_BORDER,
                 checkbox_width=20,
                 checkbox_height=20,
+                corner_radius=6,
             )
-            box.grid(row=row, column=col, sticky="w", pady=5, padx=(0, 8))
+            box.grid(row=row, column=col, sticky="w", pady=4, padx=(0, 8))
             return box
 
         self.chk_auto_monitor = make_check(0, 0, self.toggle_auto_start_monitoring)
@@ -287,17 +415,23 @@ class MainWindow(ctk.CTk):
         self.sync_startup_state()
 
     def _build_footer(self):
+        self._icon_start = icons.get_ctk_icon("paw", theme.TEXT_ON_ACCENT, size=18)
+        self._icon_stop = icons.get_ctk_icon("power", theme.TEXT_ON_ACCENT, size=18)
+
         self.btn_toggle = ctk.CTkButton(
             self,
             text="START",
+            image=self._icon_start,
+            compound="left",
             command=self.toggle_monitoring,
-            height=48,
-            corner_radius=10,
+            height=46,
+            corner_radius=12,
             font=theme.FONT_BUTTON,
             fg_color=theme.ACCENT,
             hover_color=theme.ACCENT_HOVER,
+            text_color=theme.TEXT_ON_ACCENT,
         )
-        self.btn_toggle.pack(pady=(10, 20), padx=20, fill="x")
+        self.btn_toggle.pack(pady=(6, 14), padx=20, fill="x")
 
     @staticmethod
     def _set_check(box, value):
@@ -306,12 +440,58 @@ class MainWindow(ctk.CTk):
         else:
             box.deselect()
 
+    def _refresh_action_buttons(self):
+        selected = self.config.get("action")
+        for key, btn in self.action_buttons.items():
+            is_selected = key == selected
+            icon_name = self.action_icon_names[key]
+            if is_selected:
+                icon = icons.get_ctk_icon(icon_name, theme.TEXT_ON_ACCENT, size=15)
+                btn.configure(
+                    image=icon,
+                    fg_color=theme.ACCENT,
+                    hover_color=theme.ACCENT_HOVER,
+                    text_color=theme.TEXT_ON_ACCENT,
+                    text_color_disabled=theme.TEXT_ON_ACCENT,
+                    border_width=0,
+                )
+            else:
+                icon = icons.get_ctk_icon(icon_name, theme.TEXT_MUTED, size=15)
+                btn.configure(
+                    image=icon,
+                    fg_color=theme.SURFACE_SUBTLE,
+                    hover_color=theme.SURFACE_HOVER,
+                    text_color=theme.TEXT_STRONG,
+                    text_color_disabled=theme.TEXT_MUTED,
+                    border_width=1,
+                    border_color=theme.CARD_BORDER,
+                )
+
+    def _refresh_preset_buttons(self):
+        for minutes, btn in self.preset_buttons:
+            is_selected = self.target_minutes == minutes
+            if is_selected:
+                btn.configure(
+                    fg_color=theme.ACCENT_SOFT,
+                    border_color=theme.ACCENT,
+                    text_color=theme.ACCENT,
+                    hover_color=theme.ACCENT_SOFT,
+                )
+            else:
+                btn.configure(
+                    fg_color=theme.SURFACE_SUBTLE,
+                    border_color=theme.CARD_BORDER,
+                    text_color=theme.TEXT_STRONG,
+                    hover_color=theme.SURFACE_HOVER,
+                )
+
     # ------------------------------------------------------------------
     # Start-Verhalten
     # ------------------------------------------------------------------
 
     def sync_startup_state(self):
         """Gleicht Checkbox und settings.json mit dem echten Registry-Zustand ab."""
+        autostart.migrate_legacy_entry()
         registered = autostart.is_enabled()
         self._set_check(self.chk_startup, registered)
         if bool(self.config.get("run_on_windows_startup")) != registered:
@@ -414,14 +594,14 @@ class MainWindow(ctk.CTk):
         self.config.set("language", lang_code)
         self.update_ui_texts()
 
-    def change_action(self, choice):
-        for key, trans_key in self.action_map.items():
-            if self.loc.get(trans_key) == choice:
-                self.config.set("action", key)
-                break
+    def select_action(self, key: str):
+        if self.is_monitoring:
+            return
+        self.config.set("action", key)
+        self._refresh_action_buttons()
 
     def update_ui_texts(self):
-        self.lbl_head.configure(text=self.loc.get("HEADER_TITLE"))
+        self.lbl_head.configure(text=self.loc.get("APP_TITLE"))
         self.lbl_sub.configure(text=self.loc.get("HEADER_SUB"))
         self.lbl_action.configure(text=self.loc.get("LBL_ACTION"))
         self.lbl_time.configure(text=self.loc.get("LBL_LIMIT"))
@@ -433,27 +613,31 @@ class MainWindow(ctk.CTk):
         self.chk_start_min.configure(text=self.loc.get("LBL_START_MINIMIZED"))
         self.chk_tray.configure(text=self.loc.get("LBL_MINIMIZE_TRAY"))
 
-        self.seg_action.configure(
-            values=[self.loc.get(self.action_map[k]) for k in self.action_keys]
-        )
-        current_key = self.config.get("action")
-        self.seg_action.set(
-            self.loc.get(self.action_map.get(current_key, "ACTION_SHUTDOWN"))
-        )
+        for key, btn in self.action_buttons.items():
+            btn.configure(text=self.loc.get(self.action_map[key]))
+        self._refresh_action_buttons()
 
         if hasattr(self, "tray"):
             self.tray.refresh_menu()
 
         if self.is_monitoring:
+            self.lbl_status_dot.configure(text_color=theme.SUCCESS)
             self.lbl_status.configure(
                 text=self.loc.get("STATUS_ACTIVE"), text_color=theme.SUCCESS
             )
-            self.btn_toggle.configure(text=self.loc.get("BTN_STOP"))
+            self.status_pill.configure(border_color=theme.SUCCESS)
+            self.btn_toggle.configure(
+                text=self.loc.get("BTN_STOP"), image=self._icon_stop
+            )
         else:
+            self.lbl_status_dot.configure(text_color=theme.TEXT_MUTED)
             self.lbl_status.configure(
                 text=self.loc.get("STATUS_INACTIVE"), text_color=theme.TEXT_MUTED
             )
-            self.btn_toggle.configure(text=self.loc.get("BTN_START"))
+            self.status_pill.configure(border_color=theme.CARD_BORDER)
+            self.btn_toggle.configure(
+                text=self.loc.get("BTN_START"), image=self._icon_start
+            )
             self.ring.set_text("--:--", self.loc.get("RING_WAITING"))
             self.ring.reset()
 
@@ -465,6 +649,7 @@ class MainWindow(ctk.CTk):
         self.entry_time.delete(0, "end")
         self.entry_time.insert(0, str(self.target_minutes))
         self.config.set("target_minutes", self.target_minutes)
+        self._refresh_preset_buttons()
 
     def on_slider(self, value):
         val = int(value)
@@ -473,6 +658,7 @@ class MainWindow(ctk.CTk):
             self.entry_time.delete(0, "end")
             self.entry_time.insert(0, str(val))
         self.config.set("target_minutes", self.target_minutes)
+        self._refresh_preset_buttons()
 
     def on_entry_enter(self, event=None):
         try:
@@ -493,7 +679,10 @@ class MainWindow(ctk.CTk):
         state = "disabled" if enabled else "normal"
         self.slider.configure(state=state)
         self.entry_time.configure(state=state)
-        self.seg_action.configure(state=state)
+        for btn in self.action_buttons.values():
+            btn.configure(state=state)
+        for _, btn in self.preset_buttons:
+            btn.configure(state=state)
 
         if enabled:
             self.btn_toggle.configure(

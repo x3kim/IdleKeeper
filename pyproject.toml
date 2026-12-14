@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "auto-shutdown-manager"
-version = "2.1.0"
-description = "Windows idle timer for automatic shutdown/sleep"
+name = "idlekeeper"
+version = "3.0.0"
+description = "IdleKeeper - Cozy Windows idle timer for automatic shutdown/sleep"
 readme = "README.md"
 license = {file = "LICENSE"}
 authors = [{name = "x3kim", email = "kimjanlim@googlemail.com"}]

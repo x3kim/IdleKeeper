@@ -48,7 +48,7 @@ jobs:
     - uses: actions/upload-artifact@v4
       with:
         name: exe-release
-        path: dist/AutoShutdownManager.exe
+        path: dist/IdleKeeper.exe
 
   release:
     needs: build
@@ -66,5 +66,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            exe-artifacts/AutoShutdownManager.exe
+            exe-artifacts/IdleKeeper.exe
           generate_release_notes: true

@@ -8,7 +8,7 @@ from core.paths import resource_path
 
 
 class SystemTrayIcon:
-    def __init__(self, app, window_title="Auto Shutdown", loc=None):
+    def __init__(self, app, window_title="IdleKeeper", loc=None):
         self.app = app
         self.title = window_title
         self.loc = loc
@@ -34,21 +34,20 @@ class SystemTrayIcon:
 
     def create_image(self):
         """Lädt das Icon oder erstellt ein Ersatzbild, falls keines da ist."""
-        # 1. Versuchen, icon.ico zu laden
-        icon_path = resource_path("assets", "icon.ico")
+        for rel in (("assets", "app_icon.png"), ("assets", "icon.ico")):
+            icon_path = resource_path(*rel)
+            if os.path.exists(icon_path):
+                return Image.open(icon_path)
 
-        if os.path.exists(icon_path):
-            return Image.open(icon_path)
-
-        # 2. Fallback: Ein blaues Quadrat malen (falls User kein Icon hat)
+        # Fallback: Cozy Night Purple/Pink Quadrat
         width = 64
         height = 64
-        color1 = "#1f6aa5"
-        color2 = "#ffffff"
+        color1 = "#1B1630"
+        color2 = "#A855F7"
         image = Image.new("RGB", (width, height), color1)
         dc = ImageDraw.Draw(image)
         dc.rectangle((width // 2, 0, width, height // 2), fill=color2)
-        dc.rectangle((0, height // 2, width // 2, height), fill=color2)
+        dc.rectangle((0, height // 2, width // 2, height), fill="#EC70C9")
         return image
 
     def on_open_click(self, icon, item):
@@ -65,7 +64,7 @@ class SystemTrayIcon:
         """Startet das Icon in einem eigenen Thread."""
         image = self.create_image()
         self.icon = pystray.Icon(
-            "auto_shutdown_manager", image, self.title, self._build_menu()
+            "idlekeeper", image, self.title, self._build_menu()
         )
 
         # Starten im Hintergrund-Thread, damit die GUI nicht einfriert

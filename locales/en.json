@@ -1,5 +1,5 @@
 {
-    "APP_TITLE": "Auto Shutdown Manager",
+    "APP_TITLE": "IdleKeeper",
     "HEADER_TITLE": "Inactivity Timer",
     "HEADER_SUB": "Shuts down your PC automatically when idle.",
     "LBL_LIMIT": "Time limit",
@@ -27,7 +27,7 @@
     "RING_WAITING": "ready",
     "TRAY_OPEN": "Open",
     "TRAY_EXIT": "Exit",
-    "TRAY_BG_TITLE": "Auto Shutdown Manager",
+    "TRAY_BG_TITLE": "IdleKeeper",
     "TRAY_BG_MSG": "Still running in the background.",
     "ERR_STARTUP_TITLE": "Autostart failed",
     "ERR_STARTUP_MSG": "Could not write the autostart entry. See app.log for details."

@@ -30,7 +30,7 @@ def test_resource_path_frozen_reads_from_meipass():
 def test_resource_path_frozen_without_meipass_falls_back_to_exe_dir(monkeypatch):
     """Onedir-Modus kennt kein _MEIPASS, dort liegt alles neben der .exe."""
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.setattr(sys, "executable", r"C:\Apps\AutoShutdownManager.exe")
+    monkeypatch.setattr(sys, "executable", r"C:\Apps\IdleKeeper.exe")
     monkeypatch.delattr(sys, "_MEIPASS", raising=False)
 
     assert resource_path("locales") == os.path.join(r"C:\Apps", "locales")
@@ -39,7 +39,7 @@ def test_resource_path_frozen_without_meipass_falls_back_to_exe_dir(monkeypatch)
 def test_data_path_frozen_writes_next_to_exe_not_meipass():
     """settings.json im Temp-Verzeichnis waere nach dem Beenden weg."""
     with patch.object(sys, "frozen", True, create=True), patch.object(
-        sys, "executable", r"C:\Apps\AutoShutdownManager.exe"
+        sys, "executable", r"C:\Apps\IdleKeeper.exe"
     ), patch.object(sys, "_MEIPASS", r"C:\Temp\_MEI123", create=True):
         result = data_path("settings.json")
 

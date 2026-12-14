@@ -6,6 +6,18 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-14
+### Added
+- **IdleKeeper Rebrand & Cozy Night Theme**: Full visual overhaul with `#100D20` / `#1B1630` Cozy Night palette, `#A855F7` purple & `#EC70C9` pink accents, and matching Cozy Dawn light mode
+- **Hero Artwork Panel (`HeroTimerCard`)**: Integrated `hero_room_cat.png` with rounded corners and live glowing gradient progress ring positioned inside the circular night window
+- **Vector Icon System (`ui/icons.py`)**: Crisp dynamically tinted icons (`power`, `restart`, `sleep`, `hibernate`, `gear`, `paw`, `moon`, `sparkles`) across header, action pills, cards, and buttons
+- **Custom App Icon**: High-resolution multi-size `assets/icon.ico` and rounded `assets/app_icon.png` for window title bar, taskbar, and system tray
+- **Seamless Autostart Migration**: Automatically migrates legacy `AutoShutdownManager` HKCU `Run` registry entries to `IdleKeeper`
+
+### Changed
+- Renamed executable output and branding to `IdleKeeper` (`IdleKeeper.exe`, `pyproject.toml`, `build.spec`, locales, tray)
+- Redesigned action selector as icon + text pill buttons and modernized the 60-second `WarningDialog` with glowing gradient ring
+
 ## [2.1.0] - 2026-07-16
 ### Added
 - **Start monitoring automatically**: monitoring begins when the app opens, no

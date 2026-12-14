@@ -4,10 +4,13 @@ block_cipher = None
 
 a = Analysis(
     ['main.py'],
-    pathex=['d:/GitHub/x3kim/Shutdown App'],
+    pathex=['.'],
     binaries=[],
     datas=[
-        ('assets', 'assets'),
+        ('assets/icon.ico', 'assets'),
+        ('assets/app_icon.png', 'assets'),
+        ('assets/icons', 'assets/icons'),
+        ('assets/IdleKeeper_Assets/backgrounds', 'assets/IdleKeeper_Assets/backgrounds'),
         ('locales', 'locales'),
         ('core', 'core'),
         ('ui', 'ui'),
@@ -36,7 +39,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name='AutoShutdownManager',
+    name='IdleKeeper',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

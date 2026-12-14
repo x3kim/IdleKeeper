@@ -1,18 +1,18 @@
-# Auto Shutdown Manager
+# IdleKeeper
 
 [![Python](https://img.shields.io/badge/Python-3.8%2B-blue)](https://www.python.org/)
 [![Windows](https://img.shields.io/badge/Windows-10%2F11-green)](https://www.microsoft.com/windows)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![GitHub release](https://img.shields.io/github/v/release/x3kim/auto-shutdown-manager)](https://github.com/x3kim/auto-shutdown-manager/releases)
-[![GitHub downloads](https://img.shields.io/github/downloads/x3kim/auto-shutdown-manager/total)](https://github.com/x3kim/auto-shutdown-manager/releases)
+[![GitHub release](https://img.shields.io/github/v/release/x3kim/IdleKeeper)](https://github.com/x3kim/IdleKeeper/releases)
+[![GitHub downloads](https://img.shields.io/github/downloads/x3kim/IdleKeeper/total)](https://github.com/x3kim/IdleKeeper/releases)
 
-### ⬇️ [Download AutoShutdownManager.exe](https://github.com/x3kim/auto-shutdown-manager/releases/latest)
+### ⬇️ [Download IdleKeeper.exe](https://github.com/x3kim/IdleKeeper/releases/latest)
 
 No installation, no Python, no setup — download it and double-click. Windows 10/11.
 
 ## 📖 Description
 
-**Auto Shutdown Manager** is a user-friendly Windows desktop application that automatically shuts down, restarts, hibernates, or puts your PC to sleep after a period of inactivity (no mouse/keyboard input).
+**IdleKeeper** (formerly *Auto Shutdown Manager*) is a cozy, modern Windows desktop application that automatically shuts down, restarts, hibernates, or puts your PC to sleep after a period of inactivity (no mouse/keyboard input).
 
 Perfect for:
 
@@ -76,7 +76,7 @@ Windows, watches for idle time, and you never see it until it warns you.
 
 ### Download EXE (Recommended - No Python needed)
 
-Download the latest `AutoShutdownManager.exe` from [GitHub Releases](https://github.com/x3kim/auto-shutdown-manager/releases).
+Download the latest `IdleKeeper.exe` from [GitHub Releases](https://github.com/x3kim/IdleKeeper/releases).
 
 ### Development Installation
 
@@ -100,11 +100,11 @@ Download the latest `AutoShutdownManager.exe` from [GitHub Releases](https://git
 pip install -r requirements.txt
 pyinstaller build.spec
 ```
-EXE in `dist/AutoShutdownManager.exe`.
+EXE in `dist/IdleKeeper.exe`.
 
 #### GitHub Builds
-- **Push to `main`**: Download EXE from [Actions Artifacts](https://github.com/x3kim/auto-shutdown-manager/actions).
-- **Tag push (e.g. `v2.0.0`)**: Auto-released in [Releases](https://github.com/x3kim/auto-shutdown-manager/releases/latest) with EXE + changelog.
+- **Push to `main`**: Download EXE from [Actions Artifacts](https://github.com/x3kim/IdleKeeper/actions).
+- **Tag push (e.g. `v3.0.0`)**: Auto-released in [Releases](https://github.com/x3kim/IdleKeeper/releases/latest) with EXE + changelog.
 
 ## 📋 Usage
 

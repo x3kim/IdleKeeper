@@ -11,9 +11,9 @@ from core import autostart
 
 def test_startup_command_frozen_uses_exe_path():
     with patch.object(sys, "frozen", True, create=True), patch.object(
-        sys, "executable", r"C:\Apps\AutoShutdownManager.exe"
+        sys, "executable", r"C:\Apps\IdleKeeper.exe"
     ):
-        assert autostart.get_startup_command() == r'"C:\Apps\AutoShutdownManager.exe"'
+        assert autostart.get_startup_command() == r'"C:\Apps\IdleKeeper.exe"'
 
 
 def test_startup_command_dev_prefers_pythonw():
@@ -156,3 +156,21 @@ def test_uses_current_user_run_key_not_local_machine():
 
     assert captured["hive"] == real_winreg.HKEY_CURRENT_USER
     assert captured["path"] == r"Software\Microsoft\Windows\CurrentVersion\Run"
+
+
+def test_migrate_legacy_entry_skips_if_already_enabled():
+    with patch.object(autostart, "is_enabled", return_value=True):
+        assert autostart.migrate_legacy_entry() is False
+
+
+def test_migrate_legacy_entry_migrates_old_key():
+    with patch.object(autostart, "is_enabled", return_value=False), patch(
+        "winreg.OpenKey"
+    ), patch("winreg.QueryValueEx", return_value=(r'"C:\Old.exe"', 1)), patch.object(
+        autostart, "enable", return_value=True
+    ) as mock_enable, patch("winreg.DeleteValue") as mock_del, patch(
+        "core.logger.logger"
+    ):
+        assert autostart.migrate_legacy_entry() is True
+        mock_enable.assert_called_once()
+        assert mock_del.call_args[0][1] == autostart.LEGACY_APP_REG_NAME

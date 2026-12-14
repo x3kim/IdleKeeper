@@ -1,3 +1,4 @@
-from ui.components.progress_ring import ProgressRing
+from .hero_timer import HeroTimerCard
+from .progress_ring import ProgressRing
 
-__all__ = ["ProgressRing"]
+__all__ = ["HeroTimerCard", "ProgressRing"]

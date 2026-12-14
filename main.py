@@ -9,7 +9,7 @@ if platform.system() != "Windows":
     root.withdraw()
     root.title("Fehler")
     messagebox.showerror(
-        "Plattform-Fehler", "Auto Shutdown Manager läuft nur auf Windows!"
+        "Plattform-Fehler", "IdleKeeper läuft nur auf Windows!"
     )
     sys.exit(1)
 

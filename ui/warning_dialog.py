@@ -4,7 +4,7 @@ import customtkinter as ctk
 
 from core.localization import LocalizationManager
 from core.monitor import IdleMonitor
-from ui import theme
+from ui import icons, theme
 from ui.components.progress_ring import ProgressRing
 
 # Ab hier wird der Countdown rot und der Warnton wiederholt.
@@ -37,7 +37,7 @@ class WarningDialog(ctk.CTkToplevel):
         self.check_loop()
 
     def _setup_window(self):
-        width, height = 420, 400
+        width, height = 430, 420
         self.title(self.loc.get("WARN_TITLE"))
         self.resizable(False, False)
         self.attributes("-topmost", True)
@@ -47,43 +47,74 @@ class WarningDialog(ctk.CTkToplevel):
         y = (self.winfo_screenheight() // 2) - (height // 2)
         self.geometry(f"{width}x{height}+{x}+{y}")
 
-        self.configure(fg_color=theme.CARD_BG)
+        self.configure(fg_color=theme.WINDOW_BG)
         self.grab_set()
 
     def _build_widgets(self):
-        self.lbl_title = ctk.CTkLabel(
+        self.card = ctk.CTkFrame(
             self,
+            corner_radius=16,
+            fg_color=theme.CARD_BG,
+            border_width=2,
+            border_color=theme.ACCENT,
+        )
+        self.card.pack(fill="both", expand=True, padx=4, pady=4)
+
+        badge = ctk.CTkFrame(
+            self.card,
+            corner_radius=999,
+            fg_color=theme.ACCENT_SOFT,
+        )
+        badge.pack(pady=(18, 8))
+
+        paw_icon = icons.get_ctk_icon("paw", theme.ACCENT_PINK, size=14)
+        ctk.CTkLabel(badge, text="", image=paw_icon).pack(
+            side="left", padx=(10, 5), pady=4
+        )
+        ctk.CTkLabel(
+            badge,
+            text=self.loc.get("APP_TITLE"),
+            font=theme.FONT_BADGE,
+            text_color=theme.ACCENT_PINK,
+        ).pack(side="left", padx=(0, 10), pady=4)
+
+        self.lbl_title = ctk.CTkLabel(
+            self.card,
             text=self.loc.get("WARN_TITLE"),
-            font=(theme.FONT_FAMILY, 20, "bold"),
-            text_color=theme.DANGER,
+            font=(theme.FONT_FAMILY, 19, "bold"),
+            text_color=theme.TEXT_STRONG,
             wraplength=380,
         )
-        self.lbl_title.pack(pady=(24, 4))
+        self.lbl_title.pack(pady=(2, 4))
 
         self.lbl_info = ctk.CTkLabel(
-            self,
+            self.card,
             text=self.loc.get("WARN_INFO"),
             font=theme.FONT_BODY,
             text_color=theme.TEXT_MUTED,
         )
         self.lbl_info.pack(pady=(0, 12))
 
-        self.ring = ProgressRing(self, size=170, thickness=12)
+        self.ring = ProgressRing(self.card, size=176, thickness=11)
         self.ring.pack()
-        self.ring.set_text(str(self.remaining_seconds), "")
+        self.ring.set_text(str(self.remaining_seconds), "s")
         self.ring.set_progress(1.0, theme.ACCENT)
 
+        cancel_icon = icons.get_ctk_icon("power", theme.TEXT_ON_ACCENT, size=16)
         self.btn_cancel = ctk.CTkButton(
-            self,
+            self.card,
             text=self.loc.get("WARN_CANCEL"),
+            image=cancel_icon,
+            compound="left",
             font=theme.FONT_BUTTON,
             height=44,
-            corner_radius=10,
+            corner_radius=12,
             fg_color=theme.ACCENT,
             hover_color=theme.ACCENT_HOVER,
+            text_color=theme.TEXT_ON_ACCENT,
             command=self.close_dialog,
         )
-        self.btn_cancel.pack(pady=(18, 22), padx=40, fill="x")
+        self.btn_cancel.pack(pady=(16, 20), padx=32, fill="x")
 
     def play_sound(self):
         try:
@@ -108,8 +139,11 @@ class WarningDialog(ctk.CTkToplevel):
 
         is_critical = self.remaining_seconds <= CRITICAL_SECONDS
         color = theme.DANGER if is_critical else theme.ACCENT
+        self.card.configure(border_color=theme.DANGER if is_critical else theme.ACCENT)
+        if is_critical:
+            self.lbl_title.configure(text_color=theme.DANGER)
 
-        self.ring.set_text(str(self.remaining_seconds), "")
+        self.ring.set_text(str(self.remaining_seconds), "s")
         self.ring.set_progress(self.remaining_seconds / self.total_seconds, color)
 
         self.remaining_seconds -= 1

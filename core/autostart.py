@@ -13,7 +13,8 @@ import winreg
 from . import logger as logger_module
 
 # Name des Registry-Wertes unter dem Run-Key
-APP_REG_NAME = "AutoShutdownManager"
+APP_REG_NAME = "IdleKeeper"
+LEGACY_APP_REG_NAME = "AutoShutdownManager"
 
 RUN_KEY_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -100,3 +101,26 @@ def disable() -> bool:
 def sync(enabled: bool) -> bool:
     """Setzt den Autostart auf den gewünschten Zustand."""
     return enable() if enabled else disable()
+
+
+def migrate_legacy_entry() -> bool:
+    """Übernimmt einen alten AutoShutdownManager-Autostart-Eintrag nach IdleKeeper."""
+    if is_enabled():
+        return False
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER, RUN_KEY_PATH, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE
+        ) as key:
+            winreg.QueryValueEx(key, LEGACY_APP_REG_NAME)
+            if enable():
+                try:
+                    winreg.DeleteValue(key, LEGACY_APP_REG_NAME)
+                except OSError:
+                    pass
+                logger_module.logger.info("Legacy-Autostart-Eintrag nach IdleKeeper migriert.")
+                return True
+    except FileNotFoundError:
+        return False
+    except OSError as e:
+        logger_module.logger.error(f"Legacy-Autostart konnte nicht migriert werden: {e}")
+    return False
