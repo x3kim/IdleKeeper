@@ -1,11 +1,14 @@
+from __future__ import annotations
+
 import json
 import os
+from typing import Any, ClassVar
 
 from core.paths import data_path
 
 
 class ConfigManager:
-    DEFAULT_SETTINGS = {
+    DEFAULT_SETTINGS: ClassVar[dict[str, Any]] = {
         "language": "de",
         "target_minutes": 60,
         "action": "shutdown",
@@ -28,7 +31,7 @@ class ConfigManager:
                 with open(self.config_path, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     self.settings.update(data)
-            except Exception as e:
+            except (OSError, json.JSONDecodeError, TypeError, ValueError) as e:
                 from . import logger as logger_module
 
                 logger_module.logger.error(f"Fehler beim Laden der Config: {e}")
@@ -37,7 +40,7 @@ class ConfigManager:
         try:
             with open(self.config_path, "w", encoding="utf-8") as f:
                 json.dump(self.settings, f, indent=4)
-        except Exception as e:
+        except (OSError, TypeError, ValueError) as e:
             from . import logger as logger_module
 
             logger_module.logger.error(f"Fehler beim Speichern der Config: {e}")

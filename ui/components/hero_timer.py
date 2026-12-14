@@ -44,8 +44,8 @@ class HeroTimerCard(ctk.CTkFrame):
 
         scale = self._get_widget_scaling()
         self._scale = scale
-        self._px_w = max(200, int(round(width * scale)))
-        self._px_h = max(100, int(round(height * scale)))
+        self._px_w = max(200, round(width * scale))
+        self._px_h = max(100, round(height * scale))
 
         # Berechne exakte Cover-Skalierung (centering y=0.42 damit Katze & Fenster perfekt sitzen)
         fit_scale = max(self._px_w / SRC_W, self._px_h / SRC_H)
@@ -60,8 +60,8 @@ class HeroTimerCard(ctk.CTkFrame):
         self._r_win = WIN_R * fit_scale
 
         # Ring-Durchmesser inkl. Glow-Margin (14px * scale pro Seite)
-        self._ring_px = int(round((self._r_win + 10 * scale) * 2))
-        self._ring_thickness = max(5, int(round(8 * scale)))
+        self._ring_px = round((self._r_win + 10 * scale) * 2)
+        self._ring_thickness = max(5, round(8 * scale))
 
         self.canvas = ctk.CTkCanvas(
             self,
@@ -78,9 +78,9 @@ class HeroTimerCard(ctk.CTkFrame):
         )
 
         # Dezenter Schatten hinter der Uhrzeit für maximale Lesbarkeit vor dem Mond
-        shadow_offset = max(1, int(round(2 * scale)))
-        time_y = self._cy - int(round(10 * scale))
-        sub_y = self._cy + int(round(20 * scale))
+        shadow_offset = max(1, round(2 * scale))
+        time_y = self._cy - round(10 * scale)
+        sub_y = self._cy + round(20 * scale)
 
         self._time_shadow_id = self.canvas.create_text(
             self._cx,
@@ -141,12 +141,12 @@ class HeroTimerCard(ctk.CTkFrame):
         if os.path.exists(hero_path):
             raw = Image.open(hero_path).convert("RGBA")
             scaled_size = (
-                int(round(SRC_W * self._fit_scale)),
-                int(round(SRC_H * self._fit_scale)),
+                round(SRC_W * self._fit_scale),
+                round(SRC_H * self._fit_scale),
             )
             resized = raw.resize(scaled_size, Image.Resampling.LANCZOS)
-            cx0 = int(round(self._crop_x))
-            cy0 = int(round(self._crop_y))
+            cx0 = round(self._crop_x)
+            cy0 = round(self._crop_y)
             art = resized.crop((cx0, cy0, cx0 + self._px_w, cy0 + self._px_h))
         else:
             art = Image.new("RGBA", (self._px_w, self._px_h), (27, 22, 48, 255))
@@ -164,7 +164,7 @@ class HeroTimerCard(ctk.CTkFrame):
 
         # Anti-aliased abgerundete Ecken (2x Supersampling)
         s2 = 2
-        radius_2x = int(round(theme.HERO_RADIUS * self._scale * s2))
+        radius_2x = round(theme.HERO_RADIUS * self._scale * s2)
         mask_hi = Image.new("L", (self._px_w * s2, self._px_h * s2), 0)
         ImageDraw.Draw(mask_hi).rounded_rectangle(
             (0, 0, self._px_w * s2 - 1, self._px_h * s2 - 1),

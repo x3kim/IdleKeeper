@@ -2,6 +2,7 @@ import winsound
 
 import customtkinter as ctk
 
+from core import logger as logger_module
 from core.localization import LocalizationManager
 from core.monitor import IdleMonitor
 from ui import icons, theme
@@ -119,8 +120,8 @@ class WarningDialog(ctk.CTkToplevel):
     def play_sound(self):
         try:
             winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
-        except Exception:
-            pass
+        except RuntimeError as e:
+            logger_module.logger.debug(f"Warnton konnte nicht abgespielt werden: {e}")
 
     def check_loop(self):
         # 1. User wieder aktiv -> Abbruch

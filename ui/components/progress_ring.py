@@ -170,8 +170,8 @@ class ProgressRing(ctk.CTkFrame):
         self._photo: ImageTk.PhotoImage | None = None
 
         scale = self._get_widget_scaling()
-        self._px_size = max(60, int(round(size * scale)))
-        self._px_thickness = max(4, int(round(thickness * scale)))
+        self._px_size = max(60, round(size * scale))
+        self._px_thickness = max(4, round(thickness * scale))
 
         self.canvas = ctk.CTkCanvas(
             self,

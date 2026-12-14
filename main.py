@@ -1,7 +1,9 @@
-import sys
 import platform
-from customtkinter import CTk
+import sys
 from tkinter import messagebox
+
+from customtkinter import CTk
+
 from ui.main_window import MainWindow
 
 if platform.system() != "Windows":

@@ -28,3 +28,9 @@ dev = [
     "pyinstaller",
     "black",
 ]
+
+[tool.ruff]
+target-version = "py38"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "BLE", "RUF", "S110"]

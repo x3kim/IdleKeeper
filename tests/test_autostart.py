@@ -5,7 +5,6 @@ import pytest
 
 from core import autostart
 
-
 # --- get_startup_command ---
 
 
